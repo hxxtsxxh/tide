@@ -1,154 +1,107 @@
-<p align="center">
-  <img src="docs/images/banner.png" alt="Tide: know what your decision rests on, and how well it holds up" width="100%">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.svg">
+  <img alt="Tide: know what your decision rests on, and how well it holds up when the evidence or your trust in it changes" src=".github/readme/hero-light.svg" width="100%">
+</picture>
+
+**[Live showcase](https://tide-search.vercel.app)** · **[How it works](#how-it-works)** · **[Run it locally](#run-it-locally)** · **[Attribution](ATTRIBUTION.md)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/chips-dark.svg">
+  <img alt="152 app tests passing; 26 trust lenses swept per verdict; 5 research modes with curated sources" src=".github/readme/chips-light.svg" width="100%">
+</picture>
+
+## Why it exists
+
+Research-backed decisions run into two questions. **Is this still true?** Docs, data and reports change quietly, and your notes never say which conclusion a change just broke. **Does it hold up if I trust different evidence?** The same question can lean yes or no depending on whether you weight official sources, agreement or consistency over time.
+
+Tide answers both on one board. Every answer links to the facts and pages it rests on, so a change rechecks only what it touches. You can then re-weigh the same evidence and see whether the verdict survives.
+
+> [!NOTE]
+> **The public deployment runs in showcase mode.** Live research is switched off there. The example questions open boards that were recorded from real live runs ([`public/showcase.json`](public/showcase.json)) and replayed in your browser, so a visitor's clicks make no Telem, Tavily or model calls. To run live research, use your own keys locally (see [Run it locally](#run-it-locally)).
 
 <p align="center">
-  <a href="https://tide-search.vercel.app"><b>Live demo</b></a> ·
-  <a href="https://youtu.be/SI2tCBHnZGA"><b>Video</b></a> ·
-  <a href="#how-it-works"><b>How it works</b></a> ·
-  <a href="#run-it-locally"><b>Run locally</b></a>
+  <img src=".github/readme/demo.webp" alt="Showcase walkthrough: open the recorded yield-curve board, view its dependency map, then the Perspectives verdict and the Evidence tab" width="100%">
 </p>
 
-<p align="center">
-  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white">
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white">
-  <img alt="Telem" src="https://img.shields.io/badge/search-Telem-0071E3">
-  <img alt="Tavily" src="https://img.shields.io/badge/extract-Tavily-5AC8FA">
-  <img alt="Upstash Redis" src="https://img.shields.io/badge/quotas-Upstash%20Redis-00E9A3?logo=redis&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-151%20passing-34C759">
-</p>
-
----
-
-## Why Tide
-
-Every research-backed decision runs into simply two questions.
-
-> **Is this still true?** Docs, data and reports change quietly, and your notes never say which conclusion a change just broke.
->
-> **Does it hold up if I trust different evidence?** The same question can lean yes or no depending on whether you weight official sources, agreement, or consistency over time.
-
-We started with two separate ideas, one for each question. The first was an answer that remembers exactly which facts and pages it rests on, so a change rechecks only what it touches. The second was a way to see how a conclusion holds up when you change which evidence you trust. They turned out to be two halves of the same problem, so we built **Tide**.
-
-|  | Before Tide | With Tide |
-|---|---|---|
-| **Provenance** | No record of which page or sentence an answer came from | Every answer links to quote-verified facts and the exact pages behind them |
-| **Change** | A source changes, so you redo everything, or nothing | Only the answers a change touches are recomputed; the rest are reused |
-| **Confidence** | One verdict, with no sense of how fragile it is | Drag trust weights and see whether the verdict holds, or what flips it |
-| **Failure** | A missing source leaves an old answer looking current | Failed reads show as **unknown**, never falsely fresh |
-
-## What it does
-
-<table>
-<tr>
-<td width="50%"><img src="docs/images/home.png" alt="Tide home with mode picker"><br><b>Ask in a mode.</b> General, Technical, Finance &amp; Economics, Health &amp; Science or Work &amp; Society. Each mode reads its own curated sources.</td>
-<td width="50%"><img src="docs/images/dependency-map.png" alt="Dependency map"><br><b>Follow the evidence.</b> Source pages lead to quote-verified facts, each with a stance, which lead to plain-language answers that cite them.</td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/images/perspectives.png" alt="Perspectives tab"><br><b>Weigh whom you trust.</b> Authority, Agreement and Time sliders re-rank the evidence live, with a verdict and a 26-lens sensitivity check.</td>
-<td width="50%"><img src="docs/images/evidence.png" alt="Evidence tab"><br><b>Check every quote.</b> Literal passages, source URLs, observation times and provider request IDs.</td>
-</tr>
-</table>
-
-- **Quote-verified facts.** A fact is kept only if its quote appears literally in the fetched page. Disclaimers and boilerplate are filtered out.
-- **Selective recheck.** Edit your context and Tide recomputes only the dependent answers, with zero pages re-read. Refresh and only answers whose facts changed are recomputed.
-- **Verdicts with nuance.** *Leans yes · Leans no · Contested · Insufficient evidence*, each with the weighted support split and which single weight would flip it.
-- **Yours to keep.** Boards live in your browser (IndexedDB) with immutable revisions, plus JSON export and import. No account.
-- **Agent-ready.** A local MCP kit with 9 tools and 2 skills brings the same boards to Claude Code and Codex.
+<sub>Recorded with Playwright on the public showcase: the "Yield curve → recession" example, then the dependency map, Perspectives and Evidence.</sub>
 
 ## How it works
 
-```mermaid
-flowchart LR
-    Q[Your question<br/>+ mode + context] --> T[Telem<br/>discover and qualify pages]
-    T --> X[Tavily Extract<br/>page text]
-    X --> M[Claude<br/>facts · stance · answers]
-    M --> V{Literal quote<br/>check}
-    V -->|verified| G[(Source → Fact → Answer<br/>dependency graph)]
-    V -->|not found| U[Dropped or unknown]
-    G --> P[Perspectives lens<br/>Authority · Agreement · Time]
-    P --> R[Verdict +<br/>sensitivity sweep]
-    G -->|edit or refresh| D[Recompute only<br/>the dependent branch]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/architecture-dark.svg">
+  <img alt="Tide pipeline: a question goes to Telem discovery and Tavily Extract, Claude proposes facts and answers, only literally quoted facts survive, and the source-fact-answer graph drives selective recompute and the Perspectives lens" src=".github/readme/architecture-light.svg" width="100%">
+</picture>
 
-<p align="center"><img src="docs/images/execution-trace.png" alt="Execution trace showing real Telem and Tavily calls" width="85%"><br><sub>Every run shows what actually executed: Telem checks, direct Tavily extracts, request IDs and timing.</sub></p>
+- **Quote-verified facts.** The model proposes facts with a quote and a stance. A fact survives only if its quote occurs literally in the fetched page text, and excerpts are stored as literal windows around those quotes ([`src/lib/server/research.ts`](src/lib/server/research.ts)).
+- **Selective recompute over a DAG.** Sources, facts and answers form a dependency graph ([`src/lib/search/dag.ts`](src/lib/search/dag.ts)). An edit to the requirements seeds only the answers that use it. A refresh compares content hashes and seeds only the answers whose facts changed. `affectedClosure` and `topoOrder` then recompute just that branch, and everything else is reused.
+- **Failure is shown, never hidden.** If a page can't be read or re-extracted, its facts become **unknown** and its hash is not advanced, so the next refresh retries. A failed read never leaves an answer looking fresh.
+- **Perspectives.** Evidence is re-ranked by Authority (host tier), Agreement (one vote per origin) and Time. The tool then gives a verdict: leans yes, leans no, contested, or insufficient. It also sweeps the 26 non-zero lenses on a {0, 50, 100}³ grid and names the single weight that would flip the verdict ([`src/lib/perspective/index.ts`](src/lib/perspective/index.ts)).
+- **Guarded and local.** Server-signed snapshots, per-mode source allowlists, and SSRF and redirect guards protect the server. Boards live in the browser's IndexedDB with immutable revisions and JSON export ([`src/lib/client/storage.ts`](src/lib/client/storage.ts)).
 
-## Modes
+<p align="center">
+  <img src=".github/readme/perspectives.png" alt="Perspectives tab on the recorded yield-curve board: Authority and Agreement sliders, a Leans no verdict with 67% of weighted evidence opposing, holding under 20 of 26 lenses" width="100%">
+</p>
 
-| Mode | Curated sources | Try asking |
-|---|---|---|
-| **General** | Every curated source below except developer docs | *Does an inverted yield curve reliably predict a U.S. recession within 12 months?* |
-| **Finance & Economics** | Federal Reserve, NY Fed, FRED, BLS, BEA, NBER, IMF, World Bank, OECD, BIS, ECB, Wikipedia, AP/BBC/NPR | *Is gold always a safe haven during financial market crashes?* |
-| **Health & Science** | WHO, CDC, NIH, PubMed, PMC, Nature, arXiv, Our World in Data | *Does moderate coffee consumption lower the risk of type 2 diabetes?* |
-| **Work & Society** | Pew, Gallup, Brookings, Stanford, NBER, BLS, OECD | *Does remote work improve employee productivity?* |
-| **Technical** | MDN, Node.js, Next.js, React, Postgres, Redis, Supabase, Vercel and more | *How should I batch public page fetches?* |
+### Modes
 
-Authority tiers are shown on every card: official statistics › peer-reviewed › reference › survey › news › industry body. Modes are pure data in [`src/lib/modes.ts`](src/lib/modes.ts), so adding one is a data change.
-
-## Built with
-
-| Layer | Tech |
+| Mode | Curated sources (examples) |
 |---|---|
-| App | Next.js 16 · React 19 · TypeScript · Zod |
-| Design | Apple HIG-inspired system type and materials · React Bits (RippleGrid, BlurText) · reduced-motion aware |
-| Search and evidence | **Telem** (`hack.telem.ai`) for discovery and routing · **Tavily Extract** for page text · **Claude** for structured extraction |
-| Safety | Server-signed snapshots · per-mode source allowlists · SSRF and redirect guards · atomic **Upstash Redis** quotas |
-| Storage | Browser IndexedDB with immutable revisions · JSON archives |
-| Agents | Local stdio MCP server ([`packages/ripple-mcp`](packages/ripple-mcp)) |
+| General | the curated sources below, except developer docs |
+| Finance & Economics | Federal Reserve, NY Fed, FRED, BLS, BEA, NBER, IMF, World Bank, OECD, BIS |
+| Health & Science | WHO, CDC, NIH, PubMed, PMC, Nature, arXiv, Our World in Data |
+| Work & Society | Pew, Gallup, Brookings, Stanford, NBER, BLS, OECD |
+| Technical | MDN, Node.js, Next.js, React, Postgres, Redis and other developer docs |
+
+Modes are plain data in [`src/lib/modes.ts`](src/lib/modes.ts). Boards are deliberately small: up to 5 sources, 10 facts and 6 answers ([`src/lib/contracts/board.ts`](src/lib/contracts/board.ts)).
 
 ## Run it locally
+
+Requires Node 22.18 or newer.
 
 ```bash
 git clone https://github.com/hxxtsxxh/tide.git && cd tide
 npm ci
-# create .env.local with the variables below
-npm run dev   # http://localhost:3000
+npm run dev        # http://localhost:3000
+npm run check      # tsc --noEmit
+npm test           # 152 app tests
+npm run test:mcp   # 23 agent-kit tests
+npm run build
 ```
 
-<details>
-<summary><b>Environment variables</b></summary>
+Showcase mode is a constant (`SHOWCASE_MODE`) in [`src/lib/demo-policy.ts`](src/lib/demo-policy.ts). To run live research, set it to `false` and put these in `.env.local`:
 
 | Variable | Purpose |
 |---|---|
-| `TELEM_API_KEY` | Telem search and qualification (hack.telem.ai) |
-| `TAVILY_API_KEY` | Direct Tavily page extraction |
-| `APP_MODEL_PROVIDER`, `APP_MODEL`, `ANTHROPIC_API_KEY` | Structured extraction model (`OPENAI_API_KEY` if the provider is `openai`) |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared, atomic usage quotas |
-| `RIPPLE_STATE_SECRET` | Signs board snapshots (32+ characters) |
+| `TELEM_API_KEY` | Telem discovery and page qualification |
+| `TAVILY_API_KEY` | Tavily Extract page text |
+| `APP_MODEL_PROVIDER`, `APP_MODEL`, `ANTHROPIC_API_KEY` | extraction model (`OPENAI_API_KEY` if the provider is `openai`) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | shared, atomic usage quotas |
+| `RIPPLE_STATE_SECRET` | signs board snapshots (32+ characters) |
 | `RIPPLE_PUBLIC_BETA` | `true` to enable the public beta |
-| `RIPPLE_SOURCE_HOSTS`, `TIDE_GENERAL_HOSTS` | Optional source-list overrides |
-| `RIPPLE_GLOBAL_RUNS_PER_DAY`, `RIPPLE_VISITOR_RUNS_PER_DAY`, `RIPPLE_VISITOR_RUNS_PER_MINUTE` | Optional quota limits |
+| `RIPPLE_SOURCE_HOSTS`, `TIDE_GENERAL_HOSTS`, `RIPPLE_*_RUNS_PER_*` | optional overrides for sources and quotas |
 
-Some identifiers keep a `RIPPLE_` prefix for compatibility with the original engine's contracts.
-</details>
+The `RIPPLE_` prefix is kept for compatibility with the original engine's contracts.
 
-```bash
-npm run check      # TypeScript
-npm test           # 151 tests
-npm run test:mcp   # 23 MCP agent-kit tests
-npm run build      # production build
-```
+## Stack
 
-## Project structure
+| Layer | What |
+|---|---|
+| App | Next.js 16, React 19, TypeScript (strict), Zod contracts |
+| Evidence | Telem (discovery), Tavily Extract (page text), Claude (structured extraction) |
+| Safety | signed snapshots, source allowlists, SSRF guards, Upstash Redis quotas |
+| Storage | IndexedDB with immutable revisions, JSON archives |
+| Agents | local stdio MCP kit with 9 tools and 2 skills ([`packages/ripple-mcp`](packages/ripple-mcp)) |
 
-```
-src/
-  app/                 Next.js routes, API endpoints, styles (apple.css)
-  components/          Workspace, BoardInspector, Perspectives, ModePicker, React Bits
-  lib/
-    search/            Telem client, Tavily extract, planner, passage selection
-    model/             Structured extraction and answer rewriting
-    perspective/       Authority / Agreement / Time scoring, verdict, sensitivity sweep
-    server/            Guarded endpoints, quotas, signed snapshots, research pipeline
-    modes.ts           Research modes and authority tiers
-packages/ripple-mcp/   Local MCP agent kit
-tests/                 Unit and contract tests
-```
+## Built at SearchHack: team and credits
 
-## Good to know
+Tide was built in one day for the **SearchHack** hackathon by **Heet Shah** and **[Cedar (ShidaDuan)](https://github.com/ShidaDuan)**.
 
-- A verified quote proves a page said something, not that it's true. Stance and dependencies are model-proposed and shown for review.
-- Boards are deliberately small (up to 5 sources, 10 facts and 6 answers), sources come from curated lists, and refresh runs only when you ask.
+The event build covers the application integration, the dependency and selective-recompute engine, the browser workflow, persistence and the UI. Some material was supplied by the organizers' preparation package and is **not claimed as event work**. [ATTRIBUTION.md](ATTRIBUTION.md) gives the full account:
 
-<p align="center"><sub>Built for <b>SearchHack</b> · powered by <b>Telem</b> and <b>Tavily</b></sub></p>
+- The specification, API and security contracts, fixtures and independent evaluators came from the preparation package.
+- The MCP agent kit in [`packages/ripple-mcp`](packages/ripple-mcp) was copied from a provided MIT-licensed reference, then integrated, packaged and tested.
+- The shared quota and security primitives in [`src/lib/server/guards-core.mjs`](src/lib/server/guards-core.mjs), including the Redis quota, keep the prepared reference.
+- The Tavily Extract adapter in [`src/lib/search/`](src/lib/search/) was adapted from a prepared reference.
+- The `RippleGrid` and `BlurText` effects in [`src/components/bits`](src/components/bits) come from React Bits.
+
+Retrieved text belongs to its publishers. A verified quote proves that a page said something, not that it is true. Stance and dependencies are proposed by the model and shown for review.
